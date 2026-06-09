@@ -1,0 +1,17 @@
+# GUI
+customtkinter==5.2.2
+
+# Charts embedded in the dashboard / reports
+matplotlib==3.9.2
+
+# Optional barcode image generation (numeric codes work without it)
+python-barcode==0.15.1
+
+# PDF receipts and report export
+reportlab==4.2.5
+
+# Excel report export
+openpyxl==3.1.5
+
+# Image handling (required by customtkinter / barcode writers)
+pillow==10.4.0
