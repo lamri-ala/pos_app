@@ -8,7 +8,7 @@ dist/
 *.spec
 
 # Virtual environments
-.venv/
+.venv*/
 venv/
 env/
 
