@@ -8,8 +8,10 @@ from __future__ import annotations
 
 import customtkinter as ctk
 
+import i18n
 from database import models
 from database.db_manager import DBManager
+from i18n import t
 from ui import theme
 from ui.dashboard import DashboardScreen
 from ui.login import LoginScreen
@@ -26,9 +28,10 @@ from ui.suppliers import SuppliersScreen
 class POSApp(ctk.CTk):
     def __init__(self, db: DBManager | None = None) -> None:
         super().__init__()
+        i18n.init()
         ctk.set_appearance_mode("light")
         ctk.set_default_color_theme("blue")
-        self.title("POS & Inventory Management")
+        self.title(t("app.title"))
         self.geometry("1366x768")
         self.minsize(1100, 650)
 
@@ -79,6 +82,11 @@ class POSApp(ctk.CTk):
         )
         self._main_window.pack(fill="both", expand=True)
 
+    def reload_main(self) -> None:
+        """Rebuild the main window in place (e.g. after a language change)."""
+        if self._main_window is not None:
+            self._show_main()
+
 
 class MainWindow(ctk.CTkFrame):
     """Main application shell with sidebar navigation and content area."""
@@ -95,32 +103,39 @@ class MainWindow(ctk.CTkFrame):
         self.navigate("dashboard")
 
     def _build(self) -> None:
-        self.grid_columnconfigure(1, weight=1)
+        # Mirror the layout for right-to-left languages (Arabic): sidebar on
+        # the right, content on the left.
+        rtl = i18n.is_rtl()
+        self._sidebar_col = 1 if rtl else 0
+        self._content_col = 0 if rtl else 1
+        self.grid_columnconfigure(self._content_col, weight=1)
         self.grid_rowconfigure(0, weight=1)
 
-        # Sidebar
-        sidebar = ctk.CTkFrame(self, width=210, corner_radius=0)
-        sidebar.grid(row=0, column=0, sticky="nsw")
+        # Sidebar — dark slate background
+        sidebar = ctk.CTkFrame(self, width=210, corner_radius=0, fg_color=theme.SECONDARY)
+        sidebar.grid(row=0, column=self._sidebar_col, sticky="ns" + ("e" if rtl else "w"))
         sidebar.grid_propagate(False)
 
+        anchor = "e" if i18n.is_rtl() else "w"
         ctk.CTkLabel(
-            sidebar, text=self.state.store["name"], font=theme.heading_font(18)
+            sidebar, text=self.state.store["name"], font=theme.heading_font(18),
+            text_color="#f1f5f9",
         ).pack(pady=(20, 2), padx=10)
         ctk.CTkLabel(
             sidebar,
             text=f"{self.state.username} ({self.state.role})",
-            text_color=theme.MUTED,
+            text_color="#94a3b8",
         ).pack(pady=(0, 14))
 
         # Cashiers only get the Sales screen + (limited) reports per spec.
         nav_items = [
-            ("dashboard", "🏠 Dashboard", True),
-            ("sales", "🛒 Sales (F2)", True),
-            ("purchases", "📦 Purchases", self.state.is_admin),
-            ("products", "🏷 Products", self.state.is_admin),
-            ("suppliers", "🚚 Suppliers", self.state.is_admin),
-            ("reports", "📊 Reports", self.state.is_admin),
-            ("settings", "⚙ Settings", True),
+            ("dashboard", f"🏠 {t('nav.dashboard')}", True),
+            ("sales", f"🛒 {t('nav.sales')}", True),
+            ("purchases", f"📦 {t('nav.purchases')}", self.state.is_admin),
+            ("products", f"🏷 {t('nav.products')}", self.state.is_admin),
+            ("suppliers", f"🚚 {t('nav.suppliers')}", self.state.is_admin),
+            ("reports", f"📊 {t('nav.reports')}", self.state.is_admin),
+            ("settings", f"⚙ {t('nav.settings')}", True),
         ]
         self._nav_buttons: dict[str, ctk.CTkButton] = {}
         for key, label, visible in nav_items:
@@ -129,9 +144,9 @@ class MainWindow(ctk.CTkFrame):
             btn = ctk.CTkButton(
                 sidebar,
                 text=label,
-                anchor="w",
+                anchor=anchor,
                 fg_color="transparent",
-                text_color=("#111827", "#f9fafb"),
+                text_color="#e2e8f0",
                 hover_color=theme.PRIMARY_HOVER,
                 command=lambda k=key: self.navigate(k),
             )
@@ -140,15 +155,15 @@ class MainWindow(ctk.CTkFrame):
 
         # Bottom actions
         ctk.CTkButton(
-            sidebar, text="Switch Store", fg_color=theme.MUTED, command=self.on_switch_store
+            sidebar, text=t("nav.switch_store"), fg_color=theme.MUTED, command=self.on_switch_store
         ).pack(side="bottom", fill="x", padx=10, pady=(4, 10))
         ctk.CTkButton(
-            sidebar, text="Logout", fg_color=theme.DANGER, command=self._logout
+            sidebar, text=t("nav.logout"), fg_color=theme.DANGER, command=self._logout
         ).pack(side="bottom", fill="x", padx=10, pady=4)
 
         # Content area
         self.content = ctk.CTkFrame(self, fg_color="transparent")
-        self.content.grid(row=0, column=1, sticky="nsew")
+        self.content.grid(row=0, column=self._content_col, sticky="nsew")
         self.content.grid_rowconfigure(0, weight=1)
         self.content.grid_columnconfigure(0, weight=1)
 
@@ -182,6 +197,7 @@ class MainWindow(ctk.CTkFrame):
                 self.navigate,
                 on_theme_change=self._change_theme,
                 on_store_updated=self._on_store_updated,
+                on_language_change=self._change_language,
             )
         raise ValueError(f"Unknown screen: {key}")
 
@@ -213,6 +229,14 @@ class MainWindow(ctk.CTkFrame):
         current = self.current or "dashboard"
         self.current = None
         self.navigate(current)
+
+    def _change_language(self, lang: str) -> None:
+        i18n.set_language(lang)
+        # Re-show the whole main window so every label picks up the new language.
+        top = self.winfo_toplevel()
+        if isinstance(top, POSApp):
+            top.title(t("app.title"))
+            top.reload_main()
 
     def _on_store_updated(self) -> None:
         # Recreate dashboard/sales so currency/tax labels refresh.

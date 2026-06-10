@@ -12,6 +12,7 @@ from typing import Callable, Optional
 import customtkinter as ctk
 
 from database import models
+from i18n import t
 from ui import theme
 from ui.state import AppState
 from ui.widgets import DataTable, ask_yesno, show_error, show_info
@@ -37,7 +38,7 @@ class SalesScreen(ctk.CTkFrame):
         self.grid_columnconfigure(1, weight=1)
         self.grid_rowconfigure(2, weight=1)
 
-        ctk.CTkLabel(self, text="Point of Sale", font=theme.heading_font(24)).grid(
+        ctk.CTkLabel(self, text=t("sales.title"), font=theme.heading_font(24)).grid(
             row=0, column=0, columnspan=2, sticky="w", padx=16, pady=(12, 6)
         )
 
@@ -45,13 +46,13 @@ class SalesScreen(ctk.CTkFrame):
         bar = ctk.CTkFrame(self, fg_color="transparent")
         bar.grid(row=1, column=0, columnspan=2, sticky="ew", padx=14, pady=4)
         bar.grid_columnconfigure(1, weight=1)
-        ctk.CTkLabel(bar, text="Scan / Search:").grid(row=0, column=0, padx=(0, 6))
+        ctk.CTkLabel(bar, text=t("sales.scan_search")).grid(row=0, column=0, padx=(0, 6))
         self.search_entry = ctk.CTkEntry(
-            bar, placeholder_text="Scan barcode or type product name, then Enter"
+            bar, placeholder_text=t("sales.scan_placeholder")
         )
         self.search_entry.grid(row=0, column=1, sticky="ew")
         self.search_entry.bind("<Return>", self._on_scan)
-        ctk.CTkButton(bar, text="Add", width=80, command=self._on_scan).grid(
+        ctk.CTkButton(bar, text=t("common.add"), width=80, command=self._on_scan).grid(
             row=0, column=2, padx=6
         )
         self.search_entry.focus_set()
@@ -60,10 +61,10 @@ class SalesScreen(ctk.CTkFrame):
         self.cart_table = DataTable(
             self,
             columns=[
-                ("name", "Product", 220),
-                ("qty", "Qty", 70),
-                ("price", "Unit Price", 110),
-                ("total", "Line Total", 120),
+                ("name", t("sales.col_product"), 220),
+                ("qty", t("sales.col_qty"), 70),
+                ("price", t("sales.col_unit_price"), 110),
+                ("total", t("sales.col_line_total"), 120),
             ],
         )
         self.cart_table.grid(row=2, column=0, sticky="nsew", padx=(14, 6), pady=6)
@@ -71,14 +72,14 @@ class SalesScreen(ctk.CTkFrame):
         # Cart action buttons
         cart_actions = ctk.CTkFrame(self, fg_color="transparent")
         cart_actions.grid(row=3, column=0, sticky="ew", padx=14, pady=(0, 8))
-        ctk.CTkButton(cart_actions, text="Edit Qty", command=self._edit_qty).pack(
+        ctk.CTkButton(cart_actions, text=t("sales.edit_qty"), command=self._edit_qty).pack(
             side="left", padx=4
         )
         ctk.CTkButton(
-            cart_actions, text="Remove", fg_color=theme.DANGER, command=self._remove_selected
+            cart_actions, text=t("common.remove"), fg_color=theme.DANGER, command=self._remove_selected
         ).pack(side="left", padx=4)
         ctk.CTkButton(
-            cart_actions, text="Clear Cart", fg_color=theme.MUTED, command=self._clear_cart
+            cart_actions, text=t("sales.clear_cart"), fg_color=theme.MUTED, command=self._clear_cart
         ).pack(side="left", padx=4)
 
         # Totals panel
@@ -89,14 +90,14 @@ class SalesScreen(ctk.CTkFrame):
         panel.grid(row=2, column=1, rowspan=2, sticky="nsew", padx=(6, 14), pady=6)
         panel.grid_columnconfigure(0, weight=1)
 
-        ctk.CTkLabel(panel, text="Order Summary", font=theme.heading_font(18)).pack(
+        ctk.CTkLabel(panel, text=t("sales.order_summary"), font=theme.heading_font(18)).pack(
             pady=(12, 8)
         )
 
         # Discount controls
         disc = ctk.CTkFrame(panel, fg_color="transparent")
         disc.pack(fill="x", padx=14, pady=4)
-        ctk.CTkLabel(disc, text="Discount").pack(side="left")
+        ctk.CTkLabel(disc, text=t("sales.discount")).pack(side="left")
         self.discount_value = ctk.CTkEntry(disc, width=80)
         self.discount_value.insert(0, "0")
         self.discount_value.pack(side="right")
@@ -106,25 +107,25 @@ class SalesScreen(ctk.CTkFrame):
         self.discount_type.pack(side="right", padx=6)
         self.discount_value.bind("<KeyRelease>", lambda _e: self._recompute())
 
-        self.lbl_subtotal = self._summary_row(panel, "Subtotal")
-        self.lbl_discount = self._summary_row(panel, "Discount")
-        self.lbl_tax = self._summary_row(panel, f"Tax ({self.state.tax_rate}%)")
-        self.lbl_total = self._summary_row(panel, "TOTAL", big=True)
+        self.lbl_subtotal = self._summary_row(panel, t("sales.subtotal"))
+        self.lbl_discount = self._summary_row(panel, t("sales.discount"))
+        self.lbl_tax = self._summary_row(panel, t("sales.tax", rate=self.state.tax_rate))
+        self.lbl_total = self._summary_row(panel, t("sales.total"), big=True)
 
-        ctk.CTkLabel(panel, text="Payment Method").pack(anchor="w", padx=14, pady=(10, 0))
+        ctk.CTkLabel(panel, text=t("sales.payment_method")).pack(anchor="w", padx=14, pady=(10, 0))
         self.payment = ctk.CTkOptionMenu(panel, values=["cash", "card", "other"])
         self.payment.pack(fill="x", padx=14, pady=4)
 
         ctk.CTkButton(
             panel,
-            text="Complete Sale",
+            text=t("sales.complete_sale"),
             fg_color=theme.SUCCESS,
             height=44,
             command=self._complete_sale,
         ).pack(fill="x", padx=14, pady=(14, 4))
         ctk.CTkButton(
             panel,
-            text="Cancel Sale",
+            text=t("sales.cancel_sale"),
             fg_color=theme.DANGER,
             command=self._clear_cart,
         ).pack(fill="x", padx=14, pady=4)
@@ -162,7 +163,7 @@ class SalesScreen(ctk.CTkFrame):
                 self.search_entry.delete(0, "end")
                 return
         if product is None:
-            show_error("Not found", f"No product matches '{term}'.")
+            show_error(t("sales.not_found_title"), t("sales.not_found", term=term))
             self.search_entry.delete(0, "end")
             return
         self._add_to_cart(product)
@@ -213,7 +214,7 @@ class SalesScreen(ctk.CTkFrame):
     def _edit_qty(self) -> None:
         line = self._selected_line()
         if not line:
-            show_error("Edit", "Select a cart item first.")
+            show_error(t("common.edit"), t("sales.select_item_first"))
             return
         QuantityDialog(self, line["quantity"], on_set=lambda q: self._set_qty(line, q))
 
@@ -231,7 +232,7 @@ class SalesScreen(ctk.CTkFrame):
             self._render_cart()
 
     def _clear_cart(self) -> None:
-        if self.cart and not ask_yesno("Clear Cart", "Remove all items from the cart?"):
+        if self.cart and not ask_yesno(t("sales.clear_cart"), t("sales.clear_cart_confirm")):
             return
         self.cart.clear()
         self._render_cart()
@@ -260,31 +261,34 @@ class SalesScreen(ctk.CTkFrame):
         return min(to_cents(val), subtotal)
 
     def _recompute(self) -> None:
-        t = self._compute_totals()
+        totals = self._compute_totals()
         cur = self.state.currency
-        self.lbl_subtotal.configure(text=format_money(t["subtotal"], cur))
-        self.lbl_discount.configure(text=format_money(t["discount"], cur))
-        self.lbl_tax.configure(text=format_money(t["tax"], cur))
-        self.lbl_total.configure(text=format_money(t["total"], cur))
+        self.lbl_subtotal.configure(text=format_money(totals["subtotal"], cur))
+        self.lbl_discount.configure(text=format_money(totals["discount"], cur))
+        self.lbl_tax.configure(text=format_money(totals["tax"], cur))
+        self.lbl_total.configure(text=format_money(totals["total"], cur))
 
     def _complete_sale(self) -> None:
         if not self.cart:
-            show_error("Complete Sale", "The cart is empty.")
+            show_error(t("sales.complete_title"), t("sales.empty_cart"))
             return
         # Stock validation
         for line in self.cart:
             product = models.get_product(self.state.conn, line["product_id"])
             if product is None:
-                show_error("Complete Sale", f"Product '{line['name']}' no longer exists.")
+                show_error(t("sales.complete_title"), t("sales.product_gone", name=line["name"]))
                 return
             if product["stock_quantity"] < line["quantity"]:
                 if not ask_yesno(
-                    "Low Stock",
-                    f"Only {product['stock_quantity']:g} of '{line['name']}' in stock. "
-                    "Sell anyway (stock will go negative)?",
+                    t("sales.low_stock_title"),
+                    t(
+                        "sales.low_stock_confirm",
+                        qty=f"{product['stock_quantity']:g}",
+                        name=line["name"],
+                    ),
                 ):
                     return
-        t = self._compute_totals()
+        totals = self._compute_totals()
         try:
             sale_id = models.record_sale(
                 self.state.conn,
@@ -297,16 +301,16 @@ class SalesScreen(ctk.CTkFrame):
                     }
                     for ln in self.cart
                 ],
-                discount=t["discount"],
-                tax_amount=t["tax"],
+                discount=totals["discount"],
+                tax_amount=totals["tax"],
                 payment_method=self.payment.get(),
                 user_id=self.state.user_id,
             )
         except Exception as exc:  # surface a friendly message, not a raw trace
-            show_error("Complete Sale", f"Could not save the sale:\n{exc}")
+            show_error(t("sales.complete_title"), t("sales.could_not_save", err=exc))
             return
 
-        self._offer_receipt(sale_id, t)
+        self._offer_receipt(sale_id, totals)
         self.cart.clear()
         self.discount_value.delete(0, "end")
         self.discount_value.insert(0, "0")
@@ -315,9 +319,9 @@ class SalesScreen(ctk.CTkFrame):
 
     def _offer_receipt(self, sale_id: int, totals: dict) -> None:
         if not pdf_generator.is_pdf_available():
-            show_info("Sale Complete", f"Sale #{sale_id} saved successfully.")
+            show_info(t("sales.sale_complete_title"), t("sales.sale_saved", id=sale_id))
             return
-        if not ask_yesno("Sale Complete", f"Sale #{sale_id} saved. Print PDF receipt?"):
+        if not ask_yesno(t("sales.sale_complete_title"), t("sales.print_receipt", id=sale_id)):
             return
         from database.db_manager import default_data_dir
 
@@ -333,22 +337,26 @@ class SalesScreen(ctk.CTkFrame):
                 sale=dict(sale),
                 items=[dict(i) for i in items],
             )
-            show_info("Receipt", f"Receipt saved to:\n{path}")
+            show_info(t("sales.receipt_title"), t("sales.receipt_saved", path=path))
         except Exception as exc:
-            show_error("Receipt", f"Could not create receipt:\n{exc}")
+            show_error(t("sales.receipt_title"), t("sales.receipt_failed", err=exc))
 
 
 class ProductPicker(ctk.CTkToplevel):
     def __init__(self, master, products, on_pick: Callable, currency: str) -> None:
         super().__init__(master)
-        self.title("Select Product")
+        self.title(t("sales.select_product_title"))
         self.geometry("520x420")
         self.grab_set()
         self.on_pick = on_pick
         self.bind("<Escape>", lambda _e: self.destroy())
         table = DataTable(
             self,
-            columns=[("name", "Product", 240), ("price", "Price", 120), ("stock", "Stock", 90)],
+            columns=[
+                ("name", t("sales.col_product"), 240),
+                ("price", t("sales.col_price"), 120),
+                ("stock", t("sales.col_stock"), 90),
+            ],
             on_double_click=self._pick,
         )
         table.pack(fill="both", expand=True, padx=10, pady=10)
@@ -377,24 +385,24 @@ class ProductPicker(ctk.CTkToplevel):
 class QuantityDialog(ctk.CTkToplevel):
     def __init__(self, master, current: float, on_set: Callable[[float], None]) -> None:
         super().__init__(master)
-        self.title("Set Quantity")
+        self.title(t("sales.set_quantity_title"))
         self.geometry("280x160")
         self.grab_set()
         self.on_set = on_set
         self.bind("<Escape>", lambda _e: self.destroy())
-        ctk.CTkLabel(self, text="Quantity").pack(pady=(20, 6))
+        ctk.CTkLabel(self, text=t("sales.quantity")).pack(pady=(20, 6))
         self.entry = ctk.CTkEntry(self)
         self.entry.insert(0, f"{current:g}")
         self.entry.pack(pady=4)
         self.entry.focus_set()
         self.entry.bind("<Return>", lambda _e: self._submit())
-        ctk.CTkButton(self, text="Set", command=self._submit).pack(pady=14)
+        ctk.CTkButton(self, text=t("common.set"), command=self._submit).pack(pady=14)
 
     def _submit(self) -> None:
         try:
             qty = float(self.entry.get().strip())
         except ValueError:
-            show_error("Quantity", "Enter a valid number.")
+            show_error(t("sales.quantity"), t("sales.invalid_number"))
             return
         self.on_set(qty)
         self.destroy()

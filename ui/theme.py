@@ -7,20 +7,22 @@ from __future__ import annotations
 
 import customtkinter as ctk
 
-# Brand palette
-PRIMARY = "#2563eb"
-PRIMARY_HOVER = "#1d4ed8"
-SUCCESS = "#16a34a"
-WARNING = "#d97706"
-DANGER = "#dc2626"
-MUTED = "#6b7280"
+# Brand palette — professional teal/slate
+PRIMARY = "#0d9488"          # teal-600
+PRIMARY_HOVER = "#0f766e"    # teal-700
+SECONDARY = "#1e293b"       # slate-800 (sidebar, header)
+SUCCESS = "#10b981"          # emerald-500
+WARNING = "#f59e0b"          # amber-500
+DANGER = "#ef4444"           # red-500
+MUTED = "#64748b"            # slate-500
+ACCENT = "#14b8a6"           # teal-400 (highlights)
 
 # Stock-level indicator colours
-STOCK_OK = "#16a34a"      # green
-STOCK_LOW = "#d97706"     # orange
-STOCK_OUT = "#dc2626"     # red
+STOCK_OK = "#10b981"      # emerald
+STOCK_LOW = "#f59e0b"     # amber
+STOCK_OUT = "#ef4444"     # red
 
-FONT_FAMILY = "Arial"
+FONT_FAMILY = "Segoe UI"
 
 
 def heading_font(size: int = 22) -> ctk.CTkFont:

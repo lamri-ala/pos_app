@@ -13,6 +13,7 @@ from typing import Callable, Optional
 import customtkinter as ctk
 
 from database import models
+from i18n import t
 from ui import theme
 from ui.state import AppState
 from ui.widgets import DataTable, ask_yesno, show_error, show_info
@@ -33,8 +34,8 @@ class ProductsScreen(ctk.CTkFrame):
         self.grid_columnconfigure(0, weight=1)
         self.tabs = ctk.CTkTabview(self)
         self.tabs.grid(row=0, column=0, sticky="nsew", padx=10, pady=10)
-        self.tab_products = self.tabs.add("Products")
-        self.tab_categories = self.tabs.add("Categories")
+        self.tab_products = self.tabs.add(t("products.tab_products"))
+        self.tab_categories = self.tabs.add(t("products.tab_categories"))
         self._build_products_tab()
         self._build_categories_tab()
 
@@ -42,43 +43,47 @@ class ProductsScreen(ctk.CTkFrame):
     # Products tab
     # ------------------------------------------------------------------
     def _build_products_tab(self) -> None:
-        t = self.tab_products
-        t.grid_rowconfigure(1, weight=1)
-        t.grid_columnconfigure(0, weight=1)
+        tab = self.tab_products
+        tab.grid_rowconfigure(1, weight=1)
+        tab.grid_columnconfigure(0, weight=1)
 
-        toolbar = ctk.CTkFrame(t, fg_color="transparent")
+        toolbar = ctk.CTkFrame(tab, fg_color="transparent")
         toolbar.grid(row=0, column=0, sticky="ew", pady=6)
         toolbar.grid_columnconfigure(1, weight=1)
-        self.search = ctk.CTkEntry(toolbar, placeholder_text="Search by name or barcode")
+        self.search = ctk.CTkEntry(toolbar, placeholder_text=t("products.search_placeholder"))
         self.search.grid(row=0, column=1, sticky="ew", padx=6)
         self.search.bind("<KeyRelease>", lambda _e: self.refresh())
-        ctk.CTkButton(toolbar, text="+ Add", width=80, command=self._add).grid(row=0, column=2, padx=3)
-        ctk.CTkButton(toolbar, text="Edit", width=70, command=self._edit).grid(row=0, column=3, padx=3)
+        ctk.CTkButton(toolbar, text=t("common.add_plus"), width=80, command=self._add).grid(row=0, column=2, padx=3)
+        ctk.CTkButton(toolbar, text=t("common.edit"), width=70, command=self._edit).grid(row=0, column=3, padx=3)
         ctk.CTkButton(
-            toolbar, text="Delete", width=80, fg_color=theme.DANGER, command=self._delete
+            toolbar, text=t("common.delete"), width=80, fg_color=theme.DANGER, command=self._delete
         ).grid(row=0, column=4, padx=3)
-        ctk.CTkButton(toolbar, text="Import CSV", width=110, command=self._import_csv).grid(
+        ctk.CTkButton(toolbar, text=t("products.import_csv"), width=110, command=self._import_csv).grid(
             row=0, column=5, padx=3
         )
 
         self.table = DataTable(
-            t,
+            tab,
             columns=[
-                ("name", "Name", 200),
-                ("barcode", "Barcode", 130),
-                ("category", "Category", 120),
-                ("cost", "Cost", 90),
-                ("sell", "Sell", 90),
-                ("stock", "Stock", 90),
+                ("name", t("products.col_name"), 200),
+                ("barcode", t("products.col_barcode"), 130),
+                ("category", t("products.col_category"), 120),
+                ("cost", t("products.col_cost"), 90),
+                ("sell", t("products.col_sell"), 90),
+                ("stock", t("products.col_stock"), 90),
             ],
             on_double_click=lambda _r: self._edit(),
         )
         self.table.grid(row=1, column=0, sticky="nsew")
 
-        legend = ctk.CTkFrame(t, fg_color="transparent")
+        legend = ctk.CTkFrame(tab, fg_color="transparent")
         legend.grid(row=2, column=0, sticky="w", pady=4)
-        for text, color in (("In stock", theme.STOCK_OK), ("Low", theme.STOCK_LOW), ("Out", theme.STOCK_OUT)):
-            ctk.CTkLabel(legend, text=f"● {text}", text_color=color).pack(side="left", padx=8)
+        for label, color in (
+            (t("products.legend_in_stock"), theme.STOCK_OK),
+            (t("products.legend_low"), theme.STOCK_LOW),
+            (t("products.legend_out"), theme.STOCK_OUT),
+        ):
+            ctk.CTkLabel(legend, text=f"● {label}", text_color=color).pack(side="left", padx=8)
 
     def refresh(self) -> None:
         term = self.search.get().strip() if hasattr(self, "search") else ""
@@ -118,7 +123,7 @@ class ProductsScreen(ctk.CTkFrame):
     def _edit(self) -> None:
         pid = self._selected_id()
         if pid is None:
-            show_error("Edit", "Select a product first.")
+            show_error(t("common.edit"), t("products.select_first_edit"))
             return
         product = models.get_product(self.state.conn, pid)
         ProductForm(self, self.state, on_saved=self.refresh, product=product)
@@ -126,29 +131,29 @@ class ProductsScreen(ctk.CTkFrame):
     def _delete(self) -> None:
         pid = self._selected_id()
         if pid is None:
-            show_error("Delete", "Select a product first.")
+            show_error(t("common.delete"), t("products.select_first_delete"))
             return
         product = models.get_product(self.state.conn, pid)
-        if ask_yesno("Delete", f"Delete '{product['name']}'?"):
+        if ask_yesno(t("common.delete"), t("products.delete_confirm", name=product["name"])):
             try:
                 models.delete_product(self.state.conn, pid)
             except Exception as exc:
-                show_error("Delete", f"Cannot delete (it may be referenced by sales):\n{exc}")
+                show_error(t("common.delete"), t("products.delete_failed", err=exc))
                 return
             self.refresh()
 
     def _import_csv(self) -> None:
         path = filedialog.askopenfilename(
-            title="Import products CSV", filetypes=[("CSV", "*.csv"), ("All", "*.*")]
+            title=t("products.import_title"), filetypes=[("CSV", "*.csv"), ("All", "*.*")]
         )
         if not path:
             return
         try:
             count = self._do_import(path)
         except Exception as exc:
-            show_error("Import", f"Import failed:\n{exc}")
+            show_error(t("products.import_title"), t("products.import_failed", err=exc))
             return
-        show_info("Import", f"Imported {count} product(s).")
+        show_info(t("products.import_title"), t("products.imported", count=count))
         self.refresh()
 
     def _do_import(self, path: str) -> int:
@@ -196,20 +201,20 @@ class ProductsScreen(ctk.CTkFrame):
     # Categories tab
     # ------------------------------------------------------------------
     def _build_categories_tab(self) -> None:
-        t = self.tab_categories
-        t.grid_rowconfigure(1, weight=1)
-        t.grid_columnconfigure(0, weight=1)
-        bar = ctk.CTkFrame(t, fg_color="transparent")
+        tab = self.tab_categories
+        tab.grid_rowconfigure(1, weight=1)
+        tab.grid_columnconfigure(0, weight=1)
+        bar = ctk.CTkFrame(tab, fg_color="transparent")
         bar.grid(row=0, column=0, sticky="ew", pady=6)
         bar.grid_columnconfigure(0, weight=1)
-        self.cat_entry = ctk.CTkEntry(bar, placeholder_text="New category name")
+        self.cat_entry = ctk.CTkEntry(bar, placeholder_text=t("products.new_category_placeholder"))
         self.cat_entry.grid(row=0, column=0, sticky="ew", padx=6)
-        ctk.CTkButton(bar, text="Add", width=70, command=self._add_category).grid(row=0, column=1, padx=3)
+        ctk.CTkButton(bar, text=t("common.add"), width=70, command=self._add_category).grid(row=0, column=1, padx=3)
         ctk.CTkButton(
-            bar, text="Delete", width=80, fg_color=theme.DANGER, command=self._delete_category
+            bar, text=t("common.delete"), width=80, fg_color=theme.DANGER, command=self._delete_category
         ).grid(row=0, column=2, padx=3)
 
-        self.cat_table = DataTable(t, columns=[("name", "Category", 300)])
+        self.cat_table = DataTable(tab, columns=[("name", t("products.col_category"), 300)])
         self.cat_table.grid(row=1, column=0, sticky="nsew")
         self.refresh_categories()
 
@@ -220,12 +225,12 @@ class ProductsScreen(ctk.CTkFrame):
     def _add_category(self) -> None:
         name = self.cat_entry.get().strip()
         if not name:
-            show_error("Category", "Enter a category name.")
+            show_error(t("products.category_title"), t("products.cat_enter_name"))
             return
         try:
             models.create_category(self.state.conn, self.state.store_id, name)
         except Exception as exc:
-            show_error("Category", f"Could not add (maybe duplicate):\n{exc}")
+            show_error(t("products.category_title"), t("products.cat_dup", err=exc))
             return
         self.cat_entry.delete(0, "end")
         self.refresh_categories()
@@ -233,9 +238,9 @@ class ProductsScreen(ctk.CTkFrame):
     def _delete_category(self) -> None:
         row = self.cat_table.selected_row()
         if not row:
-            show_error("Category", "Select a category first.")
+            show_error(t("products.category_title"), t("products.cat_select_first"))
             return
-        if ask_yesno("Delete", f"Delete category '{row['name']}'?"):
+        if ask_yesno(t("common.delete"), t("products.cat_delete_confirm", name=row["name"])):
             models.delete_category(self.state.conn, int(row["_iid"]))
             self.refresh_categories()
             self.refresh()
@@ -247,7 +252,7 @@ class ProductForm(ctk.CTkToplevel):
         self.state = state
         self.on_saved = on_saved
         self.product = product
-        self.title("Edit Product" if product else "Add Product")
+        self.title(t("products.form_edit") if product else t("products.form_add"))
         self.geometry("440x640")
         self.grab_set()
         self.bind("<Escape>", lambda _e: self.destroy())
@@ -266,11 +271,11 @@ class ProductForm(ctk.CTkToplevel):
         self.scroll = ctk.CTkScrollableFrame(self)
         self.scroll.pack(fill="both", expand=True, padx=4, pady=4)
         p = self.product
-        self.name = self._field("Name *", p["name"] if p else "")
-        self.description = self._field("Description", p["description"] if p else "")
+        self.name = self._field(t("products.f_name"), p["name"] if p else "")
+        self.description = self._field(t("products.f_description"), p["description"] if p else "")
 
         # Barcode with generate button
-        ctk.CTkLabel(self.scroll, text="Barcode", anchor="w").pack(fill="x", padx=16, pady=(6, 0))
+        ctk.CTkLabel(self.scroll, text=t("products.f_barcode"), anchor="w").pack(fill="x", padx=16, pady=(6, 0))
         brow = ctk.CTkFrame(self.scroll, fg_color="transparent")
         brow.pack(fill="x", padx=16)
         brow.grid_columnconfigure(0, weight=1)
@@ -278,13 +283,13 @@ class ProductForm(ctk.CTkToplevel):
         self.barcode.grid(row=0, column=0, sticky="ew")
         if p and p["barcode"]:
             self.barcode.insert(0, p["barcode"])
-        ctk.CTkButton(brow, text="Generate", width=90, command=self._generate_barcode).grid(
+        ctk.CTkButton(brow, text=t("products.generate"), width=90, command=self._generate_barcode).grid(
             row=0, column=1, padx=(6, 0)
         )
 
         # Category dropdown
-        ctk.CTkLabel(self.scroll, text="Category", anchor="w").pack(fill="x", padx=16, pady=(6, 0))
-        cat_names = ["— none —"] + [c["name"] for c in self._categories]
+        ctk.CTkLabel(self.scroll, text=t("products.f_category"), anchor="w").pack(fill="x", padx=16, pady=(6, 0))
+        cat_names = [t("common.none")] + [c["name"] for c in self._categories]
         self.category = ctk.CTkOptionMenu(self.scroll, values=cat_names)
         self.category.pack(fill="x", padx=16)
         if p and p["category_id"]:
@@ -292,15 +297,15 @@ class ProductForm(ctk.CTkToplevel):
                 if c["id"] == p["category_id"]:
                     self.category.set(c["name"])
 
-        self.unit = self._field("Unit", p["unit"] if p else "pcs")
-        self.cost = self._field("Cost price", str(from_cents(p["cost_price"])) if p else "0")
-        self.sell = self._field("Sell price", str(from_cents(p["sell_price"])) if p else "0")
-        self.stock = self._field("Stock quantity", f"{p['stock_quantity']:g}" if p else "0")
+        self.unit = self._field(t("products.f_unit"), p["unit"] if p else "pcs")
+        self.cost = self._field(t("products.f_cost"), str(from_cents(p["cost_price"])) if p else "0")
+        self.sell = self._field(t("products.f_sell"), str(from_cents(p["sell_price"])) if p else "0")
+        self.stock = self._field(t("products.f_stock"), f"{p['stock_quantity']:g}" if p else "0")
         self.threshold = self._field(
-            "Low stock threshold", f"{p['low_stock_threshold']:g}" if p else "0"
+            t("products.f_threshold"), f"{p['low_stock_threshold']:g}" if p else "0"
         )
 
-        ctk.CTkButton(self, text="Save", height=40, command=self._save).pack(
+        ctk.CTkButton(self, text=t("common.save"), height=40, command=self._save).pack(
             fill="x", padx=16, pady=10
         )
 
@@ -318,7 +323,7 @@ class ProductForm(ctk.CTkToplevel):
     def _save(self) -> None:
         name = self.name.get().strip()
         if not name:
-            show_error("Validation", "Name is required.")
+            show_error(t("settings.validation_title"), t("products.name_required"))
             return
         try:
             cost = to_cents(self.cost.get().strip() or "0")
@@ -328,7 +333,7 @@ class ProductForm(ctk.CTkToplevel):
             if cost < 0 or sell < 0 or stock < 0 or threshold < 0:
                 raise ValueError
         except ValueError:
-            show_error("Validation", "Prices and quantities must be valid non-negative numbers.")
+            show_error(t("settings.validation_title"), t("products.numbers_invalid"))
             return
         barcode = self.barcode.get().strip() or None
         try:
@@ -361,7 +366,7 @@ class ProductForm(ctk.CTkToplevel):
                     low_stock_threshold=threshold,
                 )
         except Exception as exc:
-            show_error("Save", f"Could not save (barcode may be duplicate):\n{exc}")
+            show_error(t("common.save"), t("products.save_failed", err=exc))
             return
         self.on_saved()
         self.destroy()

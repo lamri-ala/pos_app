@@ -11,6 +11,7 @@ from typing import Callable, Optional
 import customtkinter as ctk
 
 from database import models
+from i18n import t
 from ui import theme
 from ui.sales import ProductPicker, QuantityDialog
 from ui.state import AppState
@@ -33,17 +34,17 @@ class PurchasesScreen(ctk.CTkFrame):
         self.grid_columnconfigure(1, weight=1)
         self.grid_rowconfigure(3, weight=1)
 
-        ctk.CTkLabel(self, text="Purchase / Restock", font=theme.heading_font(24)).grid(
+        ctk.CTkLabel(self, text=t("purchases.title"), font=theme.heading_font(24)).grid(
             row=0, column=0, columnspan=2, sticky="w", padx=16, pady=(12, 6)
         )
 
         # Supplier selector
         sup = ctk.CTkFrame(self, fg_color="transparent")
         sup.grid(row=1, column=0, columnspan=2, sticky="ew", padx=14, pady=4)
-        ctk.CTkLabel(sup, text="Supplier:").pack(side="left", padx=(0, 6))
-        self.supplier_menu = ctk.CTkOptionMenu(sup, values=["— none —"], width=240)
+        ctk.CTkLabel(sup, text=t("purchases.supplier")).pack(side="left", padx=(0, 6))
+        self.supplier_menu = ctk.CTkOptionMenu(sup, values=[t("common.none")], width=240)
         self.supplier_menu.pack(side="left")
-        ctk.CTkButton(sup, text="+ New Supplier", width=130, command=self._add_supplier).pack(
+        ctk.CTkButton(sup, text=t("purchases.new_supplier"), width=130, command=self._add_supplier).pack(
             side="left", padx=8
         )
 
@@ -51,30 +52,30 @@ class PurchasesScreen(ctk.CTkFrame):
         bar = ctk.CTkFrame(self, fg_color="transparent")
         bar.grid(row=2, column=0, columnspan=2, sticky="ew", padx=14, pady=4)
         bar.grid_columnconfigure(1, weight=1)
-        ctk.CTkLabel(bar, text="Scan / Search:").grid(row=0, column=0, padx=(0, 6))
-        self.search_entry = ctk.CTkEntry(bar, placeholder_text="Barcode or product name, then Enter")
+        ctk.CTkLabel(bar, text=t("sales.scan_search")).grid(row=0, column=0, padx=(0, 6))
+        self.search_entry = ctk.CTkEntry(bar, placeholder_text=t("purchases.scan_placeholder"))
         self.search_entry.grid(row=0, column=1, sticky="ew")
         self.search_entry.bind("<Return>", self._on_scan)
-        ctk.CTkButton(bar, text="Add", width=80, command=self._on_scan).grid(row=0, column=2, padx=6)
+        ctk.CTkButton(bar, text=t("common.add"), width=80, command=self._on_scan).grid(row=0, column=2, padx=6)
 
         # Cart table
         self.cart_table = DataTable(
             self,
             columns=[
-                ("name", "Product", 220),
-                ("qty", "Qty", 70),
-                ("cost", "Unit Cost", 110),
-                ("total", "Line Total", 120),
+                ("name", t("sales.col_product"), 220),
+                ("qty", t("sales.col_qty"), 70),
+                ("cost", t("purchases.col_unit_cost"), 110),
+                ("total", t("sales.col_line_total"), 120),
             ],
         )
         self.cart_table.grid(row=3, column=0, sticky="nsew", padx=(14, 6), pady=6)
 
         actions = ctk.CTkFrame(self, fg_color="transparent")
         actions.grid(row=4, column=0, sticky="ew", padx=14, pady=(0, 8))
-        ctk.CTkButton(actions, text="Edit Qty", command=self._edit_qty).pack(side="left", padx=4)
-        ctk.CTkButton(actions, text="Edit Cost", command=self._edit_cost).pack(side="left", padx=4)
+        ctk.CTkButton(actions, text=t("sales.edit_qty"), command=self._edit_qty).pack(side="left", padx=4)
+        ctk.CTkButton(actions, text=t("purchases.edit_cost"), command=self._edit_cost).pack(side="left", padx=4)
         ctk.CTkButton(
-            actions, text="Remove", fg_color=theme.DANGER, command=self._remove_selected
+            actions, text=t("common.remove"), fg_color=theme.DANGER, command=self._remove_selected
         ).pack(side="left", padx=4)
 
         self._build_panel()
@@ -82,19 +83,19 @@ class PurchasesScreen(ctk.CTkFrame):
     def _build_panel(self) -> None:
         panel = ctk.CTkFrame(self)
         panel.grid(row=3, column=1, rowspan=2, sticky="nsew", padx=(6, 14), pady=6)
-        ctk.CTkLabel(panel, text="Purchase Summary", font=theme.heading_font(18)).pack(pady=(12, 8))
+        ctk.CTkLabel(panel, text=t("purchases.summary"), font=theme.heading_font(18)).pack(pady=(12, 8))
         row = ctk.CTkFrame(panel, fg_color="transparent")
         row.pack(fill="x", padx=14, pady=8)
-        ctk.CTkLabel(row, text="TOTAL", font=theme.heading_font(18)).pack(side="left")
+        ctk.CTkLabel(row, text=t("sales.total"), font=theme.heading_font(18)).pack(side="left")
         self.lbl_total = ctk.CTkLabel(row, text="—", font=theme.heading_font(18))
         self.lbl_total.pack(side="right")
 
         ctk.CTkButton(
-            panel, text="Complete Purchase", fg_color=theme.SUCCESS, height=44,
+            panel, text=t("purchases.complete"), fg_color=theme.SUCCESS, height=44,
             command=self._complete,
         ).pack(fill="x", padx=14, pady=(14, 4))
         ctk.CTkButton(
-            panel, text="Clear", fg_color=theme.MUTED, command=self._clear
+            panel, text=t("common.clear"), fg_color=theme.MUTED, command=self._clear
         ).pack(fill="x", padx=14, pady=4)
 
     # ------------------------------------------------------------------
@@ -104,9 +105,9 @@ class PurchasesScreen(ctk.CTkFrame):
 
     def refresh_suppliers(self) -> None:
         self._suppliers = models.list_suppliers(self.state.conn, self.state.store_id)
-        names = ["— none —"] + [s["name"] for s in self._suppliers]
+        names = [t("common.none")] + [s["name"] for s in self._suppliers]
         self.supplier_menu.configure(values=names)
-        self.supplier_menu.set("— none —")
+        self.supplier_menu.set(t("common.none"))
 
     def _selected_supplier_id(self) -> Optional[int]:
         name = self.supplier_menu.get()
@@ -132,7 +133,7 @@ class PurchasesScreen(ctk.CTkFrame):
                 self.search_entry.delete(0, "end")
                 return
         if product is None:
-            show_error("Not found", f"No product matches '{term}'.")
+            show_error(t("sales.not_found_title"), t("sales.not_found", term=term))
             self.search_entry.delete(0, "end")
             return
         self._add_to_cart(product)
@@ -182,7 +183,7 @@ class PurchasesScreen(ctk.CTkFrame):
     def _edit_qty(self) -> None:
         line = self._selected_line()
         if not line:
-            show_error("Edit", "Select an item first.")
+            show_error(t("common.edit"), t("purchases.select_item_first"))
             return
         QuantityDialog(self, line["quantity"], on_set=lambda q: self._set_qty(line, q))
 
@@ -196,7 +197,7 @@ class PurchasesScreen(ctk.CTkFrame):
     def _edit_cost(self) -> None:
         line = self._selected_line()
         if not line:
-            show_error("Edit", "Select an item first.")
+            show_error(t("common.edit"), t("purchases.select_item_first"))
             return
         CostDialog(self, line["unit_cost"], on_set=lambda c: self._set_cost(line, c))
 
@@ -211,14 +212,14 @@ class PurchasesScreen(ctk.CTkFrame):
             self._render()
 
     def _clear(self) -> None:
-        if self.cart and not ask_yesno("Clear", "Remove all items?"):
+        if self.cart and not ask_yesno(t("common.clear"), t("purchases.clear_confirm")):
             return
         self.cart.clear()
         self._render()
 
     def _complete(self) -> None:
         if not self.cart:
-            show_error("Purchase", "The cart is empty.")
+            show_error(t("purchases.dialog_title"), t("purchases.empty_cart"))
             return
         try:
             purchase_id = models.record_purchase(
@@ -235,9 +236,9 @@ class PurchasesScreen(ctk.CTkFrame):
                 supplier_id=self._selected_supplier_id(),
             )
         except Exception as exc:
-            show_error("Purchase", f"Could not save the purchase:\n{exc}")
+            show_error(t("purchases.dialog_title"), t("purchases.could_not_save", err=exc))
             return
-        show_info("Purchase", f"Purchase #{purchase_id} saved and stock updated.")
+        show_info(t("purchases.dialog_title"), t("purchases.saved", id=purchase_id))
         self.cart.clear()
         self._render()
         self.search_entry.focus_set()
@@ -246,18 +247,18 @@ class PurchasesScreen(ctk.CTkFrame):
 class CostDialog(ctk.CTkToplevel):
     def __init__(self, master, current_cents: int, on_set: Callable[[int], None]) -> None:
         super().__init__(master)
-        self.title("Set Unit Cost")
+        self.title(t("purchases.set_unit_cost_title"))
         self.geometry("280x160")
         self.grab_set()
         self.on_set = on_set
         self.bind("<Escape>", lambda _e: self.destroy())
-        ctk.CTkLabel(self, text="Unit cost").pack(pady=(20, 6))
+        ctk.CTkLabel(self, text=t("purchases.unit_cost")).pack(pady=(20, 6))
         self.entry = ctk.CTkEntry(self)
         self.entry.insert(0, f"{from_cents_safe(current_cents)}")
         self.entry.pack(pady=4)
         self.entry.focus_set()
         self.entry.bind("<Return>", lambda _e: self._submit())
-        ctk.CTkButton(self, text="Set", command=self._submit).pack(pady=14)
+        ctk.CTkButton(self, text=t("common.set"), command=self._submit).pack(pady=14)
 
     def _submit(self) -> None:
         try:
@@ -265,7 +266,7 @@ class CostDialog(ctk.CTkToplevel):
             if cents < 0:
                 raise ValueError
         except ValueError:
-            show_error("Cost", "Enter a valid non-negative amount.")
+            show_error(t("purchases.cost_title"), t("purchases.cost_invalid"))
             return
         self.on_set(cents)
         self.destroy()
@@ -276,16 +277,16 @@ class SupplierQuickDialog(ctk.CTkToplevel):
         super().__init__(master)
         self.state = state
         self.on_saved = on_saved
-        self.title("New Supplier")
+        self.title(t("suppliers.new_supplier_title"))
         self.geometry("360x340")
         self.grab_set()
         self.bind("<Escape>", lambda _e: self.destroy())
-        ctk.CTkLabel(self, text="New Supplier", font=theme.heading_font(18)).pack(pady=12)
-        self.name = self._field("Name *")
-        self.phone = self._field("Phone")
-        self.email = self._field("Email")
-        self.address = self._field("Address")
-        ctk.CTkButton(self, text="Save", command=self._save).pack(pady=16, padx=20, fill="x")
+        ctk.CTkLabel(self, text=t("suppliers.new_supplier_title"), font=theme.heading_font(18)).pack(pady=12)
+        self.name = self._field(t("suppliers.f_name"))
+        self.phone = self._field(t("suppliers.f_phone"))
+        self.email = self._field(t("suppliers.f_email"))
+        self.address = self._field(t("suppliers.f_address"))
+        ctk.CTkButton(self, text=t("common.save"), command=self._save).pack(pady=16, padx=20, fill="x")
 
     def _field(self, label: str) -> ctk.CTkEntry:
         ctk.CTkLabel(self, text=label, anchor="w").pack(fill="x", padx=20, pady=(6, 0))
@@ -296,7 +297,7 @@ class SupplierQuickDialog(ctk.CTkToplevel):
     def _save(self) -> None:
         name = self.name.get().strip()
         if not name:
-            show_error("Validation", "Supplier name is required.")
+            show_error(t("settings.validation_title"), t("suppliers.name_required"))
             return
         models.create_supplier(
             self.state.conn,

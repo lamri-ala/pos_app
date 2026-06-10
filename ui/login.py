@@ -10,6 +10,7 @@ from typing import Callable
 import customtkinter as ctk
 
 from database import models
+from i18n import t
 from ui import theme
 from ui.state import AppState
 from ui.widgets import show_error
@@ -37,25 +38,25 @@ class LoginScreen(ctk.CTkFrame):
         card.grid(row=0, column=0)
 
         store_name = self.state.store["name"] if self.state.store else ""
-        ctk.CTkLabel(card, text="POS Login", font=theme.heading_font(26)).pack(
+        ctk.CTkLabel(card, text=t("login.title"), font=theme.heading_font(26)).pack(
             pady=(26, 2), padx=40
         )
         ctk.CTkLabel(card, text=store_name, text_color=theme.MUTED).pack(pady=(0, 16))
 
-        self.username = ctk.CTkEntry(card, placeholder_text="Username", width=280)
+        self.username = ctk.CTkEntry(card, placeholder_text=t("login.username"), width=280)
         self.username.pack(pady=8, padx=40)
         self.password = ctk.CTkEntry(
-            card, placeholder_text="Password", show="*", width=280
+            card, placeholder_text=t("login.password"), show="*", width=280
         )
         self.password.pack(pady=8, padx=40)
         self.password.bind("<Return>", lambda _e: self._attempt_login())
 
         ctk.CTkButton(
-            card, text="Login", command=self._attempt_login, width=280, height=40
+            card, text=t("login.login"), command=self._attempt_login, width=280, height=40
         ).pack(pady=(16, 6), padx=40)
         ctk.CTkButton(
             card,
-            text="← Back to stores",
+            text=t("login.back"),
             command=self.on_back,
             width=280,
             fg_color="transparent",
@@ -69,13 +70,13 @@ class LoginScreen(ctk.CTkFrame):
         username = self.username.get().strip()
         password = self.password.get()
         if not username or not password:
-            show_error("Login", "Please enter both username and password.")
+            show_error(t("login.dialog_title"), t("login.empty_fields"))
             return
         user = models.authenticate(
             self.state.conn, self.state.store_id, username, password
         )
         if not user:
-            show_error("Login", "Invalid username or password.")
+            show_error(t("login.dialog_title"), t("login.invalid"))
             self.password.delete(0, "end")
             return
         self.state.user_id = user["id"]

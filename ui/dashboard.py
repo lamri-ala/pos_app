@@ -13,6 +13,7 @@ from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg
 from matplotlib.figure import Figure
 
 from database import models
+from i18n import t
 from ui import theme
 from ui.state import AppState
 from utils.dates import preset_range
@@ -32,25 +33,25 @@ class DashboardScreen(ctk.CTkFrame):
         self.grid_columnconfigure((0, 1, 2), weight=1)
         self.grid_rowconfigure(3, weight=1)
 
-        ctk.CTkLabel(self, text="Dashboard", font=theme.heading_font(26)).grid(
+        ctk.CTkLabel(self, text=t("dashboard.title"), font=theme.heading_font(26)).grid(
             row=0, column=0, columnspan=3, sticky="w", padx=20, pady=(16, 8)
         )
 
-        self.card_sales = self._metric_card(1, 0, "Today's Sales", "—")
-        self.card_txn = self._metric_card(1, 1, "Transactions Today", "—")
-        self.card_low = self._metric_card(1, 2, "Low Stock Items", "—", theme.WARNING)
+        self.card_sales = self._metric_card(1, 0, t("dashboard.todays_sales"), "—")
+        self.card_txn = self._metric_card(1, 1, t("dashboard.transactions_today"), "—")
+        self.card_low = self._metric_card(1, 2, t("dashboard.low_stock_items"), "—", theme.WARNING)
 
         # Quick actions
         actions = ctk.CTkFrame(self, fg_color="transparent")
         actions.grid(row=2, column=0, columnspan=3, sticky="w", padx=18, pady=6)
-        ctk.CTkButton(actions, text="New Sale (F2)", command=lambda: self.navigate("sales")).pack(
+        ctk.CTkButton(actions, text=t("dashboard.new_sale"), command=lambda: self.navigate("sales")).pack(
             side="left", padx=6
         )
         ctk.CTkButton(
-            actions, text="Add Product", command=lambda: self.navigate("products")
+            actions, text=t("dashboard.add_product"), command=lambda: self.navigate("products")
         ).pack(side="left", padx=6)
         ctk.CTkButton(
-            actions, text="View Reports", command=lambda: self.navigate("reports")
+            actions, text=t("dashboard.view_reports"), command=lambda: self.navigate("reports")
         ).pack(side="left", padx=6)
 
         # Chart + low-stock panel
@@ -59,7 +60,7 @@ class DashboardScreen(ctk.CTkFrame):
         self.chart_frame.grid_rowconfigure(0, weight=1)
         self.chart_frame.grid_columnconfigure(0, weight=1)
 
-        self.low_panel = ctk.CTkScrollableFrame(self, label_text="Low Stock Alerts")
+        self.low_panel = ctk.CTkScrollableFrame(self, label_text=t("dashboard.low_stock_alerts"))
         self.low_panel.grid(row=3, column=2, sticky="nsew", padx=(10, 20), pady=10)
 
     def _metric_card(self, r: int, c: int, title: str, value: str, color: str = theme.PRIMARY):
@@ -85,7 +86,7 @@ class DashboardScreen(ctk.CTkFrame):
         for w in self.low_panel.winfo_children():
             w.destroy()
         if not low:
-            ctk.CTkLabel(self.low_panel, text="All good — no low stock.", text_color=theme.SUCCESS).pack(
+            ctk.CTkLabel(self.low_panel, text=t("dashboard.all_good"), text_color=theme.SUCCESS).pack(
                 pady=10
             )
             return
@@ -104,11 +105,11 @@ class DashboardScreen(ctk.CTkFrame):
         start, end = preset_range("today")
         # Fall back to month if there are no sales today, so the chart is useful.
         top = models.best_selling_products(self.state.conn, self.state.store_id, start, end, 5)
-        title = "Top Sellers (Today)"
+        title = t("dashboard.top_today")
         if not top:
             start, end = preset_range("month")
             top = models.best_selling_products(self.state.conn, self.state.store_id, start, end, 5)
-            title = "Top Sellers (This Month)"
+            title = t("dashboard.top_month")
 
         dark = ctk.get_appearance_mode() == "Dark"
         face = "#1f2937" if dark else "#ffffff"
