@@ -1,0 +1,18 @@
+[project]
+name = "pos_app"
+version = "1.0.0"
+description = "Multi-store Point of Sale and inventory management desktop app"
+requires-python = ">=3.10"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+exclude = [".venv", "build", "dist"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I"]
+ignore = ["E501"]
